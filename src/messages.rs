@@ -34,6 +34,4 @@ pub enum Report {
         gap_ms: u64,
     },
     ModeChanged(Mode),
-    HookEvicted,
-    HookReinstalled,
 }

@@ -55,7 +55,6 @@ Use these terms exactly — in code, commits, UI copy, and conversation.
 | **Hook**        | A Windows low-level input hook (`WH_KEYBOARD_LL` / `WH_MOUSE_LL`) — Bouncer's tap into the input path | listener, interceptor, tap |
 | **Hook thread** | The imperative-shell thread running the message loop and hook callbacks (the hot path)            | worker, input thread       |
 | **Eviction**    | Windows silently dropping a hook it judged too slow                                               | timeout, drop, disconnect  |
-| **Watchdog**    | The mechanism that detects eviction and reinstalls the hook                                       | monitor, healthcheck       |
 | **HookBackend** | The per-OS trait the platform layer implements; the seam for future macOS/Linux support           | platform driver, adapter   |
 | **Command / Report** | The channel messages between threads: Commands flow UI→hook, Reports flow hook→UI            | message, event (overloaded)|
 

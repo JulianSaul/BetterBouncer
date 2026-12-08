@@ -34,7 +34,7 @@ toml = "0.8"
 # Opt-in: compiles the Windows test-only harness (`test_support`) and the
 # SendInput-driven end-to-end test. Installs a global hook and synthesizes real
 # input, so it is never on by default — run with `cargo test --features integration-test`.
-integration-test = []
+integration-test = ["windows/Win32_UI_Input_KeyboardAndMouse"]
 
 [dev-dependencies]
 # Property-based testing for the engine's fail-open safety invariant (#5).
@@ -56,5 +56,5 @@ winresource = "0.1"
 # so its heavy GUI deps live here rather than in the cross-platform set.
 eframe = "0.34.3"
 tray-icon = "0.24.0"
-windows = { version = "0.62.2", features = ["Win32_Foundation", "Win32_Security", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_Threading", "Win32_System_LibraryLoader", "Win32_System_SystemInformation"] }
+windows = { version = "0.62.2", features = ["Win32_Foundation", "Win32_Security", "Win32_UI_WindowsAndMessaging", "Win32_System_Threading", "Win32_System_LibraryLoader"] }
 winreg = "0.56.0"

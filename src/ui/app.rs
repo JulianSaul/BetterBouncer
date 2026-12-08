@@ -292,7 +292,6 @@ impl BouncerApp {
             match report {
                 Report::BackendReady { thread_id } => self.backend_thread_id = Some(thread_id),
                 Report::ModeChanged(m) => self.mode = m,
-                Report::HookEvicted | Report::HookReinstalled => {}
                 // Counters + diagnostic ring buffer + histogram all live in Stats.
                 Report::Suppressed { .. } => self.stats.record(&report, now),
             }

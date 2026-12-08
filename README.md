@@ -2,7 +2,14 @@
   <img src="https://raw.githubusercontent.com/EkinBarisC/bouncer/main/assets/icon.png" alt="Bouncer logo" width="112" height="112">
 </p>
 
-# Bouncer
+# BetterBouncer
+
+This fork of [Bouncer](https://github.com/EkinBarisC/bouncer) removes the five-second
+keyboard hook check. The production backend never generates test keystrokes, so the
+check can no longer reset Windows idle time or trigger keyboard focus outlines.
+If Windows drops a hook, quit from the tray and relaunch the app to restore filtering.
+The executable name, settings and startup entry are shared with upstream Bouncer.
+Quit the original before starting this build.
 
 A headless, tray-resident **input debouncer** for Windows. It suppresses keyboard *and* mouse
 **chatter** — repeat events that fire faster than humanly possible (worn switch bounce, the
@@ -45,8 +52,7 @@ double-clicks are unaffected by design.
   can't black-hole your input).
 - System-tray control: Pause/Resume, Settings, Quit — with four visual states (Active,
   Active+Diagnostic, Paused, Panic).
-- Panic hotkey for instant emergency pass-through, plus fail-open safety (any doubt → pass) and
-  an eviction watchdog that reinstalls the hook if Windows ever drops it.
+- Panic hotkey for instant emergency pass-through, plus fail-open safety (any doubt → pass).
 - Opt-in **Diagnostic mode**: an in-memory, auto-expiring histogram of suppression gaps to help
   you calibrate your threshold.
 - Start-on-login (toggleable), single-instance, and a single human-readable `config.toml`.
@@ -113,7 +119,7 @@ platform/UI shell. New behavior is built test-first.
 ## Status
 
 Core engine, Windows keyboard + mouse backends, tray, settings window, diagnostics, and the
-hardening layer (panic hotkey, fail-open, eviction watchdog, single-instance) are implemented.
+hardening layer (panic hotkey, fail-open, single-instance) are implemented.
 Remaining before a tagged release: packaging a portable `.exe` and GitHub Releases with SHA256
 checksums. See [DESIGN.md](DESIGN.md) §12 for the milestone map.
 

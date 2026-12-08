@@ -65,7 +65,7 @@ two device classes (keyboard + mouse), one timing-based algorithm.
 | D5 | Rust + egui, single binary | Zero-GC hot path (prevents Windows silently dropping a slow hook), tiny always-on footprint, clean cross-platform, light UI for a tray tool. |
 | D6 | TDD the pure core; manual + injection test the shell; **inject the clock** | Functional core / imperative shell. Engine must never call `Instant::now()` — time is a parameter, or tests become flaky races. |
 | D7 | Single tray-resident process, GUI on demand, autostart-on-login, single-instance | Headless by default; hooks need an interactive desktop + message loop (not a session-0 service). |
-| D8 | Defense-in-depth safety: panic hotkey, fail-open, eviction detect+reinstall, threshold clamp | The app swallows input; a bug must never be able to lock the user out. Fail-open is an inviolable invariant. |
+| D8 | Defense-in-depth safety: panic hotkey, fail-open, threshold clamp | The app swallows input; a bug must never be able to lock the user out. Fail-open is an inviolable invariant. |
 | D9 | Observability: in-memory counter (resets every boot) + opt-in auto-expiring diagnostic ring buffer | Proof-of-value + threshold calibration without becoming a keylogger. |
 | D10 | Privacy invariants (see §7) | A global hook is behaviourally indistinguishable from spyware; trust must be designed in and provable. |
 | D11 | TOML config in `%APPDATA%\Bouncer\config.toml`; defensive load | The single disk artifact; contains only settings, zero sensitive data. |
@@ -107,7 +107,6 @@ Bouncer is **two threads** plus a **pure core**, following functional-core / imp
  │                  │   stats / suppressed events (mpsc) ──────►│                │
  │                  │◄──── config updates, pause cmd (mpsc) ────┤                │
  │                  │                                           │                │
- │   eviction watchdog → reinstall hook if Windows drops it     │                │
  │                                                              ▼                │
  │                                                  config.toml (%APPDATA%)      │
  └─────────────────────────────────────────────────────────────────────────────┘
@@ -139,7 +138,7 @@ trait HookBackend {
 
 Command  (UI → hook thread): SetThresholds | SetMode | SetDiagnostic | RebindPanic | Shutdown
 Report   (hook thread → UI): Suppressed { device, key, gap_ms } | ModeChanged(Mode)
-                             | HookEvicted | HookReinstalled
+                             | BackendReady { thread_id }
 ```
 
 The counter, diagnostic ring buffer, and histogram are **UI-side state** built from the `Report`
@@ -172,7 +171,7 @@ bouncer/
     ├── stats.rs              ← UI-side: counter + diagnostic ring buffer + histogram (from Reports)
     ├── platform/             ← imperative shell, per-OS behind HookBackend
     │   ├── mod.rs             ← trait HookBackend
-    │   └── windows.rs         ← WH_KEYBOARD_LL / WH_MOUSE_LL impl + eviction watchdog + msg loop
+    │   └── windows.rs         ← WH_KEYBOARD_LL / WH_MOUSE_LL impl + msg loop
     └── ui/
         ├── tray.rs
         └── settings.rs        ← egui window
@@ -250,8 +249,8 @@ Invariants (each a test):
    are validated to require ≥1 modifier + 1 non-modifier key. Keyboard-based (never depends on
    the mouse, since the mouse may be the bug).
 2. **Fail-open invariant** — suppress only when *certain*; any doubt/error → Pass. Tested.
-3. **Hook-eviction detection + auto-reinstall** — if Windows drops a slow/evicted hook, detect
-   and reinstall; never silently die.
+3. **No synthetic probes** — the production backend waits for input and posted commands.
+   If Windows drops a hook, restart the app to restore filtering.
 4. **Threshold clamp ≤100 ms** — applied on config load too, so a hand-edited `threshold=9999`
    can't black-hole the keyboard.
 5. **Crash = safe** — process death makes Windows tear down the hooks; keyboard restored.
@@ -313,7 +312,7 @@ unknown keys ignored; missing keys defaulted; clamps applied on load. UI changes
   **test-only mode** that processes injected events (production ignores them). Inject a
   `down,up,down` chatter pattern (2nd down 5 ms after up) and assert the 2nd down is swallowed
   (never reaches a focused test field / downstream observer).
-- **Manual** — tray behaviour, autostart, panic hotkey, eviction/reinstall.
+- **Manual** — tray behaviour, autostart, panic hotkey, uninterrupted system idle time.
 
 ---
 
@@ -355,7 +354,7 @@ Vertical-slice ordering. The hook is the riskiest unknown, so a throwaway spike 
 | **M5** | Tray + Mode control | Tray icon (4 states), menu, Pause/Resume, Quit confirm, panic hotkey end-to-end (chord → consume → toggle Panic). |
 | **M6** | Settings window + config | egui layout, TOML load/save (defensive + clamp), live-apply over channels, autostart-on-login, rebind capture. |
 | **M7** | Diagnostics | Ring buffer, gap histogram, diagnostic toggle + 1 hr auto-expire. |
-| **M8** | Hardening | Eviction watchdog + reinstall, single-instance mutex, defensive config edge cases, fail-open audit. |
+| **M8** | Hardening | Single-instance mutex, defensive config edge cases, fail-open audit. |
 | **M9** | Packaging | Portable release `.exe`, GitHub Release + SHA256, README finalize, pick a license. |
 
 > All design soft areas from the initial grilling are now resolved (state model, core/shell

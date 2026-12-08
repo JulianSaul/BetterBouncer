@@ -172,7 +172,7 @@ mod tests {
         let mut s = Stats::new();
         let now = Instant::now();
         s.record(&Report::ModeChanged(crate::core::Mode::Panic), now);
-        s.record(&Report::HookEvicted, now);
+        s.record(&Report::BackendReady { thread_id: 1 }, now);
         assert_eq!(s.keyboard_suppressed(), 0);
         assert_eq!(s.mouse_suppressed(), 0);
         assert!(s.samples().is_empty());
